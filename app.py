@@ -1,7 +1,13 @@
 import streamlit as st
 import os
 from utils.llm_client import get_llm_client, get_model_name, run_conversation
-from utils.data_tools import tools_schema, available_functions
+from utils.data_tools import tools_schema as data_tools_schema, available_functions as data_functions
+from utils.semantic_layer import semantic_layer_tool, get_data_catalog
+
+# Merge tools and functions
+tools_schema = [semantic_layer_tool] + data_tools_schema
+available_functions = data_functions.copy()
+available_functions["get_data_catalog"] = get_data_catalog
 
 # Page configuration
 st.set_page_config(
@@ -79,17 +85,23 @@ if prompt := st.chat_input("What would you like to know about the data?"):
         initial_msg_count = len(st.session_state.messages)
         
         try:
-            # Prepare messages for API (convert streamlit format to OpenAI format if needed, 
-            # but we are storing in compatible format mostly)
-            # Filter out tool outputs from previous turns if necessary to keep context clean? 
-            # Actually, we need to keep tool outputs for context.
-            
+            # Add a system message if it's the start of conversation to guide the AI
+            if len(st.session_state.messages) == 1: # Only user message exists
+                system_msg = {
+                    "role": "system", 
+                    "content": "You are a helpful data analysis assistant. When asked about data, ALWAYS check the data catalog first using `get_data_catalog` to understand what information is available and which files to read."
+                }
+                # Insert system message at the beginning
+                messages_for_llm = [system_msg] + st.session_state.messages
+            else:
+                messages_for_llm = st.session_state.messages
+
             # Simple wrapper to handle the function calling loop
             # Note: run_conversation handles the tool calls and returns the final response object
             response = run_conversation(
                 client, 
                 model_name, 
-                st.session_state.messages, 
+                messages_for_llm, 
                 tools_schema, 
                 available_functions
             )
