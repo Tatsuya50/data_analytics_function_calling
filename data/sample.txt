@@ -1,0 +1,5 @@
+This is a sample text file for the Azure OpenAI Function Calling demo.
+It contains some basic information that the AI should be able to read and answer questions about.
+Project: Data Analysis Web App
+Language: Python
+Framework: Streamlit
