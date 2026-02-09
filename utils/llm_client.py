@@ -53,19 +53,26 @@ def run_conversation(client, model_name, messages, tools, available_functions):
     """
     Handles the conversation loop with Function Calling support.
     """
-    # First API call: Ask the model to generate a response or a function call
-    response = client.chat.completions.create(
-        model=model_name,
-        messages=messages,
-        tools=tools,
-        tool_choice="auto", 
-    )
-    
-    response_message = response.choices[0].message
-    tool_calls = response_message.tool_calls
-    
-    # If there are tool calls, execute them
-    if tool_calls:
+    MAX_ITERATIONS = 5
+    iteration = 0
+
+    while iteration < MAX_ITERATIONS:
+        # Ask the model
+        response = client.chat.completions.create(
+            model=model_name,
+            messages=messages,
+            tools=tools,
+            tool_choice="auto", 
+        )
+        
+        response_message = response.choices[0].message
+        tool_calls = response_message.tool_calls
+        
+        # If no tool calls, return the response (final answer)
+        if not tool_calls:
+            return response
+            
+        # If there are tool calls, execute them and continue the loop
         # Extend conversation with assistant's reply
         messages.append(response_message.model_dump())
         
@@ -76,7 +83,10 @@ def run_conversation(client, model_name, messages, tools, available_functions):
             
             if function_to_call:
                 print(f"Calling function: {function_name} with args: {function_args}")
-                function_response = function_to_call(**function_args)
+                try:
+                    function_response = function_to_call(**function_args)
+                except Exception as e:
+                    function_response = f"Error executing function {function_name}: {str(e)}"
                 
                 # Extend conversation with function response
                 messages.append(
@@ -88,11 +98,6 @@ def run_conversation(client, model_name, messages, tools, available_functions):
                     }
                 )
         
-        # Second API call: Get the final response from the model
-        second_response = client.chat.completions.create(
-            model=model_name,
-            messages=messages,
-        )
-        return second_response
-    
+        iteration += 1
+        
     return response

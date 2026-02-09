@@ -16,6 +16,13 @@ DATA_CATALOG = {
         "filename": "sample.txt",
         "file_type": "txt",
         "usage_guide": "Use read_data_file with filename='sample.txt'. Good for questions about technical specs or project background."
+    },
+    "sales_data": {
+        "title": "Sales Data 2024",
+        "description": "Sales transaction records for the year 2024, including date, product, amount, sales representative, and region.",
+        "filename": "sales.csv",
+        "file_type": "csv",
+        "usage_guide": "Use read_data_file with filename='sales.csv'. Contains detailed transaction data. Join with employees data on 'sales_rep' = 'name' if needed."
     }
 }
 
