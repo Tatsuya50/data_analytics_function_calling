@@ -1,15 +1,35 @@
 from utils.llm_client import get_llm_client, get_model_name, run_conversation
 import json
 
+import yaml
+import os
+
+# Define path to the prompts YAML file
+PROMPTS_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), 'data', 'agent_prompts.yaml')
+
+def load_agent_prompts():
+    """
+    Loads agent prompts from the YAML file.
+    """
+    if not os.path.exists(PROMPTS_PATH):
+        return {}
+    
+    with open(PROMPTS_PATH, 'r', encoding='utf-8') as f:
+        return yaml.safe_load(f)
+
 class Agent:
-    def __init__(self, name, instructions, tools=None, available_functions=None):
-        self.name = name
-        self.instructions = instructions
+    def __init__(self, agent_id, tools=None, available_functions=None):
+        prompts = load_agent_prompts()
+        agent_config = prompts.get(agent_id, {})
+        
+        self.name = agent_config.get("name", agent_id)
+        self.instructions = agent_config.get("instructions", "No instructions provided.")
         self.tools = tools if tools else []
         self.available_functions = available_functions if available_functions else {}
         self.client = get_llm_client()
         self.model_name = get_model_name()
         self.history = []
+
 
     def set_history(self, history):
         """

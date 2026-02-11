@@ -7,12 +7,8 @@ class LoaderAgent(Agent):
         loader_tools = [t for t in tools_schema if t['function']['name'] == 'read_data_file']
         
         super().__init__(
-            name="Data Loader",
-            instructions="""You are a Data Loader Agent.
-Your goal is to read the content of specific files requested by the Manager.
-You have access to `read_data_file`.
-1. Use `read_data_file` to get the content of the specified file.
-2. Return the content as is. Do not summarize or analyze it yet.""",
+            agent_id="loader",
             tools=loader_tools,
             available_functions=available_functions
         )
+

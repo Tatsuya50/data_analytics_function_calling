@@ -102,13 +102,8 @@ manager_functions = {
 class ManagerAgent(Agent):
     def __init__(self):
         super().__init__(
-            name="Manager",
-            instructions="""You are a Manager Agent.
-Your goal is to coordinate a team of agents to answer the user's question.
-1. First, consult the `call_data_selector` to find out which data is relevant.
-2. Then, use `call_data_loader` to get the content of the data.
-3. Finally, use `call_analyst` to analyze the data and get the answer.
-4. Synthesize the final answer for the user.""",
+            agent_id="manager",
             tools=manager_tools,
             available_functions=manager_functions
         )
+
