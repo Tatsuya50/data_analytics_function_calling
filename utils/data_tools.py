@@ -66,6 +66,57 @@ def read_data_file(filename):
     except Exception as e:
         return f"Error reading file: {str(e)}"
 
+def generate_plot(code):
+    """
+    Executes Python code to generate a plot and save it to data/generated_plot.png.
+    
+    Args:
+        code (str): The Python code to execute.
+        
+    Returns:
+        str: Success message or error message.
+    """
+    # Security checks
+    forbidden_keywords = ['os', 'sys', 'subprocess', 'open', 'exec', 'eval', 'import os', 'import sys']
+    for keyword in forbidden_keywords:
+        if keyword in code:
+            return f"Security Error: Use of '{keyword}' is not allowed."
+            
+    # Prepare execution environment
+    import matplotlib.pyplot as plt
+    import pandas as pd
+    import numpy as np
+    import seaborn as sns
+    import io
+    
+    # Ensure matplotlib doesn't try to open a GUI window
+    plt.switch_backend('Agg')
+    
+    local_env = {
+        'plt': plt,
+        'pd': pd,
+        'np': np,
+        'sns': sns,
+        'io': io,
+        'DATA_DIR': DATA_DIR
+    }
+    
+    try:
+        # execute code
+        exec(code, {}, local_env)
+        
+        # Check if plot was created and save it
+        if plt.get_fignums():
+            output_path = os.path.join(DATA_DIR, 'generated_plot.png')
+            plt.savefig(output_path)
+            plt.close()
+            return f"Plot generated successfully and saved to {output_path}"
+        else:
+            return "Code executed but no plot was created. Make sure to use plt.plot() or similar."
+            
+    except Exception as e:
+        return f"Error executing plot code: {str(e)}"
+
 # Function definitions for Azure OpenAI tool use
 tools_schema = [
     {
@@ -95,10 +146,28 @@ tools_schema = [
                 "required": ["filename"]
             }
         }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "generate_plot",
+            "description": "Generates a chart using Python code (matplotlib/seaborn) and saves it as an image. Use for data visualization.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "description": "The Python code to execute. Available libraries: pandas (pd), numpy (np), matplotlib.pyplot (plt), seaborn (sns). The data directory path is available as DATA_DIR variable. Example: df = pd.read_csv(f'{DATA_DIR}/sales.csv'); sns.barplot(data=df, x='Date', y='Amount');"
+                    }
+                },
+                "required": ["code"]
+            }
+        }
     }
 ]
 
 available_functions = {
     "list_data_files": list_data_files,
-    "read_data_file": read_data_file
+    "read_data_file": read_data_file,
+    "generate_plot": generate_plot
 }

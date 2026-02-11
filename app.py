@@ -45,6 +45,9 @@ with st.sidebar:
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
+        if "image" in message:
+            if os.path.exists(message["image"]):
+                 st.image(message["image"], caption="Generated Plot")
 
 # Chat Input
 if prompt := st.chat_input("What would you like to know about the data?"):
@@ -64,6 +67,17 @@ if prompt := st.chat_input("What would you like to know about the data?"):
                 response_text = st.session_state.agent.run(prompt)
             
             message_placeholder.markdown(response_text)
+            
+            # Check for generated plot
+            plot_path = os.path.join("data", "generated_plot.png")
+            if os.path.exists(plot_path):
+                # Check modification time to ensure it's a new plot (optional logic, 
+                # but for now we just show it if it exists and let the user see it)
+                # Ideally we would check if it was modified in the last few seconds.
+                import time
+                if time.time() - os.path.getmtime(plot_path) < 60: # modified in last 60 seconds
+                    st.image(plot_path, caption="Generated Plot")
+                    st.session_state.messages.append({"role": "assistant", "content": "📊 Generated Chart", "image": plot_path})
             
             # Add assistant response to history
             st.session_state.messages.append({"role": "assistant", "content": response_text})
